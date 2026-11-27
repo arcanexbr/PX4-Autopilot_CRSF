@@ -1,0 +1,40 @@
+
+name: Build Pixhawk 6C CRSF
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+
+    container:
+      image: ghcr.io/px4/px4-dev:main
+
+    steps:
+      - name: Checkout PX4
+        uses: actions/checkout@v4
+        with:
+          submodules: recursive
+          fetch-depth: 0
+
+      - name: Configure Git
+        run: git config --global --add safe.directory '*'
+
+      - name: Check CRSF configuration
+        run: |
+          grep -x 'CONFIG_DRIVERS_RC_CRSF_RC=y' \
+            boards/px4/fmu-v6c/default.px4board
+
+      - name: Build firmware
+        run: make px4_fmu-v6c_default
+
+      - name: Upload firmware
+        uses: actions/upload-artifact@v4
+        with:
+          name: Pixhawk-6C-CRSF
+          path: build/px4_fmu-v6c_default/px4_fmu-v6c_default.px4
+          if-no-files-found: error
