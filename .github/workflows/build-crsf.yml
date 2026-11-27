@@ -10,9 +10,7 @@ permissions:
 jobs:
   build:
     runs-on: ubuntu-24.04
-
-    container:
-      image: ghcr.io/px4/px4-dev:main
+    timeout-minutes: 60
 
     steps:
       - name: Checkout PX4
@@ -21,16 +19,18 @@ jobs:
           submodules: recursive
           fetch-depth: 0
 
-      - name: Configure Git
-        run: git config --global --add safe.directory '*'
-
       - name: Check CRSF configuration
         run: |
           grep -x 'CONFIG_DRIVERS_RC_CRSF_RC=y' \
             boards/px4/fmu-v6c/default.px4board
 
+      - name: Install PX4 toolchain
+        run: |
+          bash Tools/setup/ubuntu.sh --no-sim-tools
+
       - name: Build firmware
-        run: make px4_fmu-v6c_default
+        run: |
+          make px4_fmu-v6c_default -j$(nproc)
 
       - name: Upload firmware
         uses: actions/upload-artifact@v4
