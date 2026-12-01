@@ -1,0 +1,37 @@
+name: Build Matek H743 Slim
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+
+    container:
+      image: ghcr.io/px4/px4-dev:v1.17.0-rc2
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v6
+        with:
+          submodules: recursive
+          fetch-depth: 0
+
+      - name: Configure Git
+        run: git config --system --add safe.directory '*'
+
+      - name: Install dependencies
+        run: pip install pynacl --break-system-packages || pip install pynacl
+
+      - name: Build firmware
+        run: make matek_h743-slim_default
+
+      - name: Upload firmware
+        uses: actions/upload-artifact@v4
+        with:
+          name: matek_h743-slim
+          path: build/matek_h743-slim_default/matek_h743-slim_default.px4
+          if-no-files-found: error
